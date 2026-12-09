@@ -1,17 +1,21 @@
-/* Flash-card games: Letters, Woorden and Rekenen share this code.
-   The page says which one it is with <body data-game="letters|words|math">.
+/* Flash-card games: Letters, Woorden, Rekenen and Kleuren share this code.
+   The page says which one it is with <body data-game="letters|words|math|colors">.
    Tap the card to spin, then the parent taps Juist or Fout; the reward scene moves forward or back.
-   Each game keeps its own settings on this device ('klimslim-letters', 'klimslim-woorden', 'klimslim-rekenen'). */
+   Each game keeps its own settings on this device ('klimslim-letters', 'klimslim-woorden', 'klimslim-rekenen', 'klimslim-kleuren'). */
 {
 const $=id=>document.getElementById(id);
-const GAME=['letters','words','math'].includes(document.body.dataset.game)?document.body.dataset.game:'letters';
-const SLUG={letters:'letters',words:'woorden',math:'rekenen'},PAGE={letters:'letters.html',words:'woorden.html',math:'rekenen.html'};
+const GAME=['letters','words','math','colors'].includes(document.body.dataset.game)?document.body.dataset.game:'letters';
+const SLUG={letters:'letters',words:'woorden',math:'rekenen',colors:'kleuren'},PAGE={letters:'letters.html',words:'woorden.html',math:'rekenen.html',colors:'kleuren.html'};
 const KEY='klimslim-'+SLUG[GAME];
 const ABC='abcdefghijklmnopqrstuvwxyz'.split('');
 const DUO=['aa','ee','oo','uu','ie','oe','eu','ui','ij','ei','ou','au'];
 const ALL=[...ABC,...DUO];
 const OPS=['+','−','×','÷'];
-const DEF={src:'list',gen:['m','a','aa','n','s','i','k','r','p','oo','ee','t'],maxLen:4,letters:['b','d'],words:['maan','boom','kat','vis','roos','deur','huis','bal'],case:'lower',steps:8,max:10,ops:['+','−'],showAns:false,tabs:[2]};
+/* Kleuren: the card shows a blob of paint, the child says its name. The Dutch name is also the id.
+   These are the colours themselves (the exercise), not interface colours, so they are not tokens and do not change in dark mode. */
+const COL={rood:'#e53935',blauw:'#1e6fe0',geel:'#ffd91a',groen:'#2fa84f',oranje:'#ff8a00',paars:'#8e44c9',roze:'#ff7eb6',bruin:'#8a5a2b',zwart:'#111111',wit:'#ffffff',grijs:'#8f959c'};
+const COLS=Object.keys(COL);
+const DEF={src:'list',gen:['m','a','aa','n','s','i','k','r','p','oo','ee','t'],maxLen:4,letters:['b','d'],words:['maan','boom','kat','vis','roos','deur','huis','bal'],case:'lower',steps:8,max:10,ops:['+','−'],showAns:false,tabs:[2],colors:['rood','blauw','geel','groen']};
 
 /* settings sheet: only the part for this game */
 const SEC={
@@ -46,13 +50,21 @@ math:`<h3>Rekenen</h3>
   <div class="row" id="maxRow"><label for="max">Grootste getal (+ en −)</label><input id="max" type="number" inputmode="numeric" min="2" max="1000" step="1"></div>
   <div class="row" id="tabRow"><label for="tab">Tafel van</label><input id="tab" type="text" inputmode="numeric" placeholder="6" style="width:150px"></div>
   <p id="tabHelp" style="margin-top:6px">Voor × en ÷. Bv. 6 geeft 6 × 1 tot 6 × 10. Meerdere tafels: 2, 5, 10</p>
-  <label class="check"><input type="checkbox" id="showAns"> Toon het antwoord klein (voor de ouder)</label>`};
+  <label class="check"><input type="checkbox" id="showAns"> Toon het antwoord klein (voor de ouder)</label>`,
+colors:`<h3>Kleuren</h3>
+  <p>Tik om aan of uit te zetten. Kies er minstens 2.</p>
+  <div class="pills" id="cpre">
+    <button data-p="rood blauw geel groen">4 kleuren</button><button data-p="rood blauw geel groen oranje paars roze">7 kleuren</button>
+    <button data-p="${COLS.join(' ')}">alle kleuren</button><button data-p="">Wissen</button>
+  </div>
+  <div class="chips col" id="cols"></div>
+  <label class="check"><input type="checkbox" id="showAns"> Toon de naam klein (voor de ouder)</label>`};
 $('sheet').innerHTML=`<div class="panel">
   <h2 id="st">Instellingen</h2>
   <div id="keepRow" hidden><p>Dit is een gedeelde oefening. Wat je hier verandert, geldt alleen nu: je eigen instellingen blijven zoals ze waren.</p>
     <div class="pills" style="margin-top:0"><button id="keepBtn">Bewaar als mijn instellingen</button></div></div>
   ${SEC[GAME]}
-  ${GAME==='math'?'':`<div class="row"><label for="case">Toon als</label><select id="case"><option value="lower">klein (b)</option><option value="upper">hoofdletter (B)</option><option value="mix">allebei</option></select></div>`}
+  ${GAME==='math'||GAME==='colors'?'':`<div class="row"><label for="case">Toon als</label><select id="case"><option value="lower">klein (b)</option><option value="upper">hoofdletter (B)</option><option value="mix">allebei</option></select></div>`}
   <div class="row"><label for="len">Stappen tot de finish</label><select id="len"><option>5</option><option>8</option><option>10</option><option>15</option></select></div>
   <div class="row"><label for="rew">Beloning</label><select id="rew"></select></div>
   <div class="warn" id="warn"></div>
@@ -74,12 +86,13 @@ function norm(s){
   if(!['list','gen'].includes(c.src))c.src='list';
   c.gen=Array.isArray(c.gen)?ALL.filter(l=>c.gen.includes(l)):[];if(!c.gen.length)c.gen=[...DEF.gen];
   if(![2,3,4,5].includes(c.maxLen))c.maxLen=4;
+  c.colors=Array.isArray(c.colors)?COLS.filter(k=>c.colors.includes(k)):[];if(c.colors.length<2)c.colors=[...DEF.colors];
   c.game=GAME;
   return c;
 }
 let cfg;
-// older versions kept all three games under one key ('klimslim-letters', before that 'bdhill')
-try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('klimslim-letters')||localStorage.getItem('bdhill')||'null');if(s&&s.mode&&!s.case)s.case=s.mode;if(s)delete s.mode;cfg=norm(s)}catch(e){cfg=norm(null)}
+// older versions kept the first three games under one key ('klimslim-letters', before that 'bdhill'); Kleuren came later and never used it
+try{const s=JSON.parse(localStorage.getItem(KEY)||(GAME==='colors'?null:localStorage.getItem('klimslim-letters')||localStorage.getItem('bdhill'))||'null');if(s&&s.mode&&!s.case)s.case=s.mode;if(s)delete s.mode;cfg=norm(s)}catch(e){cfg=norm(null)}
 /* a shared exercise is played without touching this device's own settings, until the parent keeps it (#keepBtn) */
 let shared=false;
 const save=()=>{if(shared)return;try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
@@ -91,15 +104,17 @@ let busy=false,ready=false,last='',timer=0;
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const reel=()=>letter.firstElementChild;
-const ASK={letters:'Welke letter is dit?',words:'Lees het woord!',math:'Hoeveel is het?'};
+const ASK={letters:'Welke letter is dit?',words:'Lees het woord!',math:'Hoeveel is het?',colors:'Welke kleur is dit?'};
 const probe=document.createElement('span');probe.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-weight:700;font-size:100px;font-family:var(--read)';document.body.appendChild(probe);
 const fz={};
 /* font size that fits the card; cached per text and card size (the height changes on its own in the wide layout) */
 function size(t){const k=t+'|'+card.clientWidth+'|'+letter.clientHeight;if(fz[k])return fz[k];probe.textContent=t;const mw=Math.max(1,probe.getBoundingClientRect().width);return fz[k]=Math.min(letter.clientHeight*.6,(card.clientWidth-40)*100/mw)}
-const cell=t=>`<div style="font-size:${size(t)}px">${esc(t)}</div>`;
+/* one cell of the reel: text, or in Kleuren a blob of paint. data-t keeps what the cell shows (see shown()) */
+const cell=t=>GAME==='colors'&&Object.hasOwn(COL,t)?`<div data-t="${t}"><i class="blob" role="img" aria-label="${t}" style="background:${COL[t]}"></i></div>`:`<div data-t="${esc(t)}" style="font-size:${size(t)}px">${esc(t)}</div>`;
+const shown=()=>reel().lastElementChild.dataset.t;
 function setBtns(on){yes.disabled=no.disabled=!on}
 function setL(t){letter.classList.remove('land');const r=reel();r.style.transition='none';r.style.transform='translateY(0)';r.innerHTML=cell(t)}
-function cased(t){const m=cfg.case==='mix'?(Math.random()<.5?'lower':'upper'):cfg.case;return m==='upper'?t.toLocaleUpperCase('nl'):t}
+function cased(t){if(GAME==='colors')return t;const m=cfg.case==='mix'?(Math.random()<.5?'lower':'upper'):cfg.case;return m==='upper'?t.toLocaleUpperCase('nl'):t}
 function sum(){
   const M=Math.max(2,cfg.max),op=cfg.ops[ri(0,cfg.ops.length-1)];let a,b,r;
   if(op==='+'){a=ri(0,M);b=ri(0,M-a);r=a+b}
@@ -128,7 +143,7 @@ function genWords(letters,maxLen){
 }
 let genCache=null;
 const words=()=>{if(cfg.src!=='gen')return cfg.words;const k=cfg.gen.join()+'|'+cfg.maxLen;if(!genCache||genCache.k!==k)genCache={k,w:genWords(cfg.gen,cfg.maxLen)};return genCache.w};
-const pool=()=>GAME==='words'?words():cfg.letters;
+const pool=()=>GAME==='words'?words():GAME==='colors'?cfg.colors:cfg.letters;
 function one(){
   if(GAME==='math')return sum();
   const p=pool();return {t:cased(p[ri(0,p.length-1)])};
@@ -153,7 +168,7 @@ function pick(){
 function spin(){
   if(busy||hill.busy||app.classList.contains('won'))return;
   clearTimeout(timer);busy=true;ready=false;setBtns(false);hint.textContent='…';$('ans').textContent='';letter.classList.remove('land');
-  const items=[reel().lastElementChild.textContent];for(let i=0;i<9;i++)items.push(one().t);
+  const items=[shown()];for(let i=0;i<9;i++)items.push(one().t);
   const fin=pick();items.push(fin.t);
   const r=reel();r.style.transition='none';r.style.transform='translateY(0)';
   r.innerHTML=items.map(cell).join('');
@@ -163,6 +178,7 @@ function spin(){
   r.style.transform=`translateY(-${(items.length-1)*letter.clientHeight}px)`;
   setTimeout(()=>{setL(fin.t);letter.classList.add('land');hint.textContent=ASK[GAME];
     if(GAME==='math'&&cfg.showAns)$('ans').textContent='= '+fin.r;
+    if(GAME==='colors'&&cfg.showAns)$('ans').textContent=fin.t;
     busy=false;ready=true;setBtns(true)},dur+30);
 }
 const next=()=>{timer=setTimeout(spin,150)};
@@ -171,6 +187,7 @@ let score={right:0,wrong:0,t0:0};
 function info(){
   if(GAME==='math')return cfg.ops.join(' ')+(cfg.ops.some(o=>o==='+'||o==='−')?` tot ${cfg.max}`:'')+(cfg.ops.some(o=>o==='×'||o==='÷')?` · tafel ${cfg.tabs.join(', ')}`:'');
   if(GAME==='letters')return cfg.letters.join(' ');
+  if(GAME==='colors')return cfg.colors.join(' ');
   const w=words();return (cfg.src==='gen'?'met '+cfg.gen.join(' ')+': ':'')+w.slice(0,6).join(', ')+(w.length>6?'…':'');
 }
 /* missed: the last answer was Fout. A Fout right after a Fout costs no step, so a child who gets
@@ -203,6 +220,7 @@ function drawSheet(){
     $('srcList').style.display=d.src==='list'?'':'none';$('srcGen').style.display=d.src==='gen'?'':'none';
     $('genChips').innerHTML=ALL.map(l=>`<button data-l="${l}" class="${l.length>1?'two ':''}${d.gen.includes(l)?'on':''}" aria-pressed="${d.gen.includes(l)}">${l}</button>`).join('');
   }
+  if(GAME==='colors')$('cols').innerHTML=COLS.map(k=>`<button data-k="${k}" class="${d.colors.includes(k)?'on':''}" aria-pressed="${d.colors.includes(k)}"><i style="background:${COL[k]}"></i>${k}</button>`).join('');
   if(GAME==='letters')$('chips').innerHTML=ALL.map(l=>`<button data-l="${l}" class="${l.length>1?'two ':''}${d.letters.includes(l)?'on':''}" aria-pressed="${d.letters.includes(l)}">${l}</button>`).join('');
   check();
 }
@@ -211,6 +229,7 @@ const parseTabs=()=>on('tab')?[...new Set(($('tab').value.match(/\d+/g)||[]).map
 function check(){
   let msg='';
   if(GAME==='letters'&&d.letters.length<2)msg='Kies minstens 2 letters';
+  if(GAME==='colors'&&d.colors.length<2)msg='Kies minstens 2 kleuren';
   if(GAME==='words'&&d.src==='list'&&parseWords().length<2)msg='Typ minstens 2 woorden';
   if(GAME==='words'&&d.src==='gen'){
     const g=genWords(d.gen,+$('maxLen').value);
@@ -228,6 +247,8 @@ function check(){
 const clickOn=(id,fn)=>{if(on(id))$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)fn(b)})};
 clickOn('chips',b=>{const l=b.dataset.l;d.letters=d.letters.includes(l)?d.letters.filter(x=>x!==l):[...d.letters,l];drawSheet()});
 clickOn('ops',b=>{const o=b.dataset.o;d.ops=d.ops.includes(o)?d.ops.filter(x=>x!==o):[...d.ops,o];drawSheet()});
+clickOn('cols',b=>{const k=b.dataset.k;d.colors=d.colors.includes(k)?d.colors.filter(x=>x!==k):[...d.colors,k];drawSheet()});
+clickOn('cpre',b=>{d.colors=b.dataset.p.split(' ').filter(Boolean);drawSheet()});
 clickOn('lpre',b=>{d.letters=b.dataset.p.split(' ').filter(Boolean);drawSheet()});
 clickOn('wpre',b=>{$('words').value=b.dataset.w.split(',').join('\n');check()});
 clickOn('src',b=>{d.src=b.dataset.s;drawSheet()});
@@ -240,11 +261,12 @@ clickOn('gpre',b=>{
 if(on('maxLen'))$('maxLen').addEventListener('change',check);
 for(const id of ['words','max','tab'])if(on(id))$(id).addEventListener('input',check);
 $('gear').addEventListener('click',()=>{
-  if(busy||hill.busy)return;clearTimeout(timer);d={letters:[...cfg.letters],ops:[...cfg.ops],src:cfg.src,gen:[...cfg.gen]};
+  if(busy||hill.busy)return;clearTimeout(timer);d={letters:[...cfg.letters],ops:[...cfg.ops],src:cfg.src,gen:[...cfg.gen],colors:[...cfg.colors]};
   if(on('maxLen'))$('maxLen').value=String(cfg.maxLen);
   if(on('words'))$('words').value=cfg.words.join('\n');
   if(on('case'))$('case').value=cfg.case;
-  if(on('max')){$('max').value=String(cfg.max);$('tab').value=cfg.tabs.join(', ');$('showAns').checked=!!cfg.showAns}
+  if(on('max')){$('max').value=String(cfg.max);$('tab').value=cfg.tabs.join(', ')}
+  if(on('showAns'))$('showAns').checked=!!cfg.showAns;
   $('len').value=String(cfg.steps);$('rew').value=Reward.get();
   drawSheet();$('sheet').classList.add('on');$('done').focus();
 });
@@ -253,7 +275,9 @@ function apply(){
   cfg.letters=ALL.filter(l=>d.letters.includes(l));cfg.ops=OPS.filter(o=>d.ops.includes(o));
   const w=parseWords();if(w.length>=2)cfg.words=w;
   if(GAME==='words'){cfg.src=d.src;cfg.gen=ALL.filter(l=>d.gen.includes(l));cfg.maxLen=+$('maxLen').value}
-  if(on('max')){const mx=+$('max').value;if(Number.isInteger(mx)&&mx>=2&&mx<=1000)cfg.max=mx;cfg.showAns=$('showAns').checked}
+  if(on('max')){const mx=+$('max').value;if(Number.isInteger(mx)&&mx>=2&&mx<=1000)cfg.max=mx}
+  if(on('showAns'))cfg.showAns=$('showAns').checked;
+  if(GAME==='colors')cfg.colors=COLS.filter(k=>d.colors.includes(k));
   const t=parseTabs();if(t.length)cfg.tabs=t;
   if(on('case'))cfg.case=$('case').value;
   cfg.steps=+$('len').value;
@@ -265,9 +289,10 @@ $('done').addEventListener('click',()=>{apply();save();closeSheet();last='';deck
 $('shareBtn').addEventListener('click',async()=>{
   if($('done').disabled)return;apply();save();last='';deck=[];reset();
   const c={game:GAME,steps:cfg.steps};
-  if(GAME==='math')Object.assign(c,{ops:cfg.ops,max:cfg.max,tabs:cfg.tabs,showAns:cfg.showAns});
+  if(GAME==='colors')Object.assign(c,{colors:cfg.colors,showAns:cfg.showAns});
+  else if(GAME==='math')Object.assign(c,{ops:cfg.ops,max:cfg.max,tabs:cfg.tabs,showAns:cfg.showAns});
   else Object.assign(c,{case:cfg.case},GAME==='letters'?{letters:cfg.letters}:cfg.src==='gen'?{src:'gen',gen:cfg.gen,maxLen:cfg.maxLen}:{words:cfg.words});
-  try{$('sheet').classList.remove('on');Share.dialog(await Share.pack({a:'letters',c}),KEY)}catch(e){$('warn').textContent='Delen lukte niet in deze browser.';$('sheet').classList.add('on')}
+  try{$('sheet').classList.remove('on');Share.dialog(await Share.pack({a:GAME==='colors'?'kleuren':'letters',c}),KEY)}catch(e){$('warn').textContent='Delen lukte niet in deze browser.';$('sheet').classList.add('on')}
 });
 $('keepBtn').addEventListener('click',()=>{
   if($('done').disabled)return;shared=false;$('keepRow').hidden=true;apply();save();
@@ -277,17 +302,20 @@ $('keepBtn').addEventListener('click',()=>{
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('on'))closeSheet()});
 card.addEventListener('click',spin);yes.addEventListener('click',walk);no.addEventListener('click',fall);$('again').addEventListener('click',reset);
-addEventListener('resize',()=>{if(!busy)setL(reel().lastElementChild.textContent)});
+addEventListener('resize',()=>{if(!busy)setL(shown())});
 setL('?');
 /* opened from a shared link: play it, without touching this device's own saved settings.
+   Letters, Woorden and Rekenen share meta a:'letters' and say which one in c.game; Kleuren has its own a:'kleuren'.
    Links made before the split all open letters.html; send them on to the right game. */
 const fromLink=Share.fromHash();
 if(fromLink)Share.unpack(fromLink).then(({meta})=>{
-  if(meta.a!=='letters')throw 0;
-  const g=meta.c&&meta.c.game;
-  if(g&&g!==GAME&&PAGE[g]){location.replace(PAGE[g]+location.hash);return}
+  let g=meta.c&&meta.c.game;
+  if(meta.a==='kleuren')g='colors';
+  else if(meta.a!=='letters'||g==='colors')throw 0;
+  else if(typeof g!=='string'||!Object.hasOwn(PAGE,g))g=GAME==='colors'?'letters':GAME;
+  if(g!==GAME){location.replace(PAGE[g]+location.hash);return}
   shared=true;$('keepRow').hidden=false;
   cfg=norm(meta.c);last='';deck=[];reset();hint.textContent='Gedeelde oefening. Tik om te draaien';
 }).catch(()=>{hint.textContent='Gedeelde link kapot. Tik om te draaien'});
-if(document.fonts)document.fonts.ready.then(()=>{for(const k in fz)delete fz[k];if(!busy)setL(reel().lastElementChild.textContent)});
+if(document.fonts)document.fonts.ready.then(()=>{for(const k in fz)delete fz[k];if(!busy)setL(shown())});
 }

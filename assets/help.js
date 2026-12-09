@@ -1,6 +1,6 @@
 /* All games and their help, in one place: the home page, the help page and every "?" pop-up are built from it.
    To add a game or change its help: edit GAMES below. Each game has
-     group  'lezen' or 'foto': the section on the home page
+     group  'lezen' (reading, sums and colours) or 'foto': the section on the home page
      tag    a short line, the tooltip of its sign on the home page
      href, color, icon   where it opens and how it looks (color: a token from base.css; icon: text or an <svg>)
      name   shown as the title
@@ -57,6 +57,18 @@ window.Help = (() => {
         'Tik **Juist** of **Fout**.'
       ],
       tip: 'Bij het tandwiel kies je +, −, × of ÷, het grootste getal en welke tafels. Zet **Toon het antwoord klein** aan als je zelf even wil spieken.'
+    },
+    kleuren: {
+      group: 'lezen', tag: 'Kleuren benoemen',
+      href: 'kleuren.html', color: 'var(--scarf)', icon: '<svg viewBox="0 0 24 24" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="8" r="5.5" style="fill:var(--no)"/><circle cx="7.5" cy="15.5" r="5.5" style="fill:var(--g1)"/><circle cx="16.5" cy="15.5" r="5.5" style="fill:var(--yes)"/></svg>',
+      name: 'Kleuren',
+      intro: 'Kleuren herkennen en benoemen.',
+      steps: [
+        'Tik op de kaart. Hij draait en stopt op een kleur.',
+        'Je kind zegt welke kleur het is.',
+        'Tik **Juist** of **Fout**. Daarna draait de kaart vanzelf verder.'
+      ],
+      tip: 'Bij het tandwiel kies je welke kleuren meedoen: begin met een paar en voeg er later bij. Zet **Toon de naam klein** aan als je de naam van de kleur erbij wil zien.'
     },
     verbinden: {
       group: 'foto', tag: 'Wat hoort bij elkaar?',

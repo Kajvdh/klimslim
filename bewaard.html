@@ -63,7 +63,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:auto;paddi
 <script>
 {
 const $=id=>document.getElementById(id);
-const KIND={connect:'Verbinden',name:'Benoemen',hide:'Verbergen',letters:'Letters',words:'Woorden',math:'Rekenen'};
+const KIND={connect:'Verbinden',name:'Benoemen',hide:'Verbergen',letters:'Letters',words:'Woorden',math:'Rekenen',colors:'Kleuren'};
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ratio=p=>{const n=p.right+p.wrong;return n?p.right/n:1};
 /* best round: most right compared to wrong, then the quickest */

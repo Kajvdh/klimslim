@@ -2,7 +2,7 @@
 
 Small homework games for young children (about 4 to 8), played on a parent's phone or tablet.
 The child answers out loud; the parent taps **Juist** or **Fout**; a little reward scene moves forward or back.
-Live at https://stijndb7.github.io/klimslim/ (GitHub Pages, public repo StijnDB7/klimslim, branch `main`).
+Live at https://kajvdh.github.io/klimslim/ (GitHub Pages, public repo Kajvdh/klimslim, branch `main`; a fork of StijnDB7/klimslim, live at https://stijndb7.github.io/klimslim/).
 Pushing to `main` publishes to the public site: ask before pushing.
 
 The user interface is in Dutch (Flemish: dates use `nl-BE`). Code, comments and this file are in English.
@@ -22,7 +22,7 @@ The user interface is in Dutch (Flemish: dates use `nl-BE`). Code, comments and 
 | File | What it is |
 |---|---|
 | `index.html` | Home: the page is a landscape (sky, reward scene, meadow with one wooden sign per game built from `help.js`, sandy path with Bewaard) |
-| `letters.html`, `woorden.html`, `rekenen.html` | Flash-card games. Tiny pages; all logic in `assets/flash.js`, chosen by `<body data-game="letters\|words\|math">` |
+| `letters.html`, `woorden.html`, `rekenen.html`, `kleuren.html` | Flash-card games. Tiny pages; all logic in `assets/flash.js`, chosen by `<body data-game="letters\|words\|math\|colors">` |
 | `verbind.html` | Photo games on a worksheet photo: Verbinden (connect), Benoemen (name, `?m=name`), Verbergen (hide, `?m=hide`). Beta |
 | `bewaard.html` | Saved exercises and score history |
 | `hulp.html` | Help page: every game in one line, then the full explanation |
@@ -94,7 +94,7 @@ Every game, new or changed, follows these rules. A game that cannot meet one say
 - Add the new `kind` to the `KIND` names in `bewaard.html`.
 
 ### 5. Sharing (optional, beta)
-- Meta is `{a: '<slug>', ...}`; check `a` on receive. (The three flash games share `a:'letters'` with `c.game` for historical reasons; new games use their own slug.)
+- Meta is `{a: '<slug>', ...}`; check `a` on receive. (Letters, Woorden and Rekenen share `a:'letters'` with `c.game` for historical reasons; new games use their own slug, as Kleuren does with `a:'kleuren'`.)
 - Everything from `Share.unpack` is untrusted: run it through `norm` or an equally strict check. Pictures only as `Share.picture` blobs shown in `<img>`.
 - Opening a shared exercise plays it **without overwriting the device's own settings or saves**; the user can save it on purpose.
 - Pictures: send only what the game needs (cut-outs, not photos), `soften` printed images, and shrink until `Share.linkLen(bytes) <= Share.LINK_SAFE` (60 kB).
@@ -138,5 +138,5 @@ The folder is part of the public repo and site: write nothing private in it (no 
 
 ## Known gaps against the contract
 
-- The flash games share with `a:'letters'` (see rule 5) and name the share file after the settings key (`klimslim-letters.klimslim`).
+- Letters, Woorden and Rekenen share with `a:'letters'` (see rule 5) and name the share file after the settings key (`klimslim-letters.klimslim`).
 - No branch previews yet: Pages serves `main` only.
